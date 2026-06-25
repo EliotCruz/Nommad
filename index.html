@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NOMMAD WEDDINGS</title>
+<meta name="description" content="Nommad Weddings — fotografía y video de bodas. Capturamos la esencia del amor de ese día tan especial." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Playfair Display ≈ "The Seasons" (display serif, fine contrast) · Gelasio ≈ "Palatino" (body serif) -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Gelasio:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F5F1EC;            /* default: cream */
+    --plan-bg: #FBF9F6;
+    --bg-dark: #1E2A24;       /* deep forest (from PDF accent) */
+    --nav-text: #404040;
+    --divider: #D9D9D9;
+    --logo: #1E1B18;
+    --gold: #A8894C;
+    --gold-soft: #C2A86B;
+    --body: #4A453F;
+    --nav-pad: 48px;
+    --display: 'Playfair Display', Georgia, serif;  /* ≈ The Seasons */
+    --serif: 'Gelasio', 'Palatino Linotype', 'Book Antiqua', Palatino, serif; /* ≈ Palatino */
+  }
+
+  /* White base variant (toggled) */
+  body.theme-white {
+    --bg: #FFFFFF;
+    --plan-bg: #FAFAF9;
+    --divider: #E7E4DF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  body {
+    width: 100%;
+    background: var(--bg);
+    font-family: var(--serif);
+    color: var(--body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    transition: background 0.5s ease;
+  }
+
+  /* Lock scroll while the hero intro plays */
+  body.intro-lock { overflow: hidden; height: 100vh; }
+
+  /* Lock page scroll while a project detail is open so the detail stays
+     pinned full-screen over the hero and never overlaps the sections below. */
+  html.detail-open, body.detail-open { overflow: hidden; height: 100vh; }
+
+  h1, h2, h3, .serif { font-family: var(--display); }
+
+  /* ---- Background fade-in overlay ---- */
+  #bg-fade {
+    position: fixed; inset: 0; background: #ffffff;
+    z-index: 200; pointer-events: none; opacity: 1;
+    animation: bgFade 0.9s ease forwards;
+  }
+  @keyframes bgFade { to { opacity: 0; } }
+
+  /* ====================================================================
+     NAVIGATION
+     ==================================================================== */
+  nav {
+    position: fixed; top: 0; left: 0; width: 100%;
+    z-index: 100; opacity: 0; transition: opacity 1s ease, background 0.4s ease;
+  }
+  nav.visible { opacity: 1; }
+  nav.solid { background: var(--bg); box-shadow: 0 1px 0 var(--divider); }
+
+  .nav-inner {
+    width: 100%; padding: 26px var(--nav-pad) 22px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative;
+  }
+  .nav-group { display: flex; gap: 48px; align-items: center; }
+
+  .nav-link {
+    font-family: var(--serif); font-size: 0.78rem;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--nav-text); text-decoration: none; cursor: pointer;
+    transition: opacity 0.3s ease; background: none; border: none;
+  }
+  .nav-link:hover { opacity: 0.55; }
+
+  .nav-brand {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -55%);
+    font-family: var(--display); font-weight: 400;
+    font-size: 1.5rem; letter-spacing: 0.34em; text-transform: uppercase;
+    color: #1E1B18; padding-left: 0.34em; white-space: nowrap;
+    text-decoration: none; cursor: pointer;
+  }
+
+  /* language toggle */
+  .lang-toggle {
+    font-family: var(--serif); font-size: 0.72rem; letter-spacing: 0.18em;
+    color: var(--nav-text); cursor: pointer; user-select: none;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .lang-toggle span { opacity: 0.4; transition: opacity 0.3s ease; }
+  .lang-toggle span.active { opacity: 1; color: var(--gold); }
+  .lang-toggle .sep { opacity: 0.3; }
+
+  /* base-color toggle */
+  .theme-toggle {
+    display: flex; align-items: center; gap: 8px; background: none; border: none;
+    cursor: pointer; padding: 0; color: var(--nav-text);
+    font-family: var(--serif); font-size: 0.72rem; letter-spacing: 0.18em;
+  }
+  .theme-toggle .dot {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 1px solid var(--gold); background: #F5F1EC; transition: background 0.4s ease;
+  }
+  body.theme-white .theme-toggle .dot { background: #FFFFFF; box-shadow: inset 0 0 0 3px var(--gold); }
+  .theme-toggle .tlabel { display: none; }
+
+  .nav-divider { height: 1px; margin: 0 var(--nav-pad); background: var(--divider); }
+
+  .nav-brand-mobile, #hamburger, #mobile-menu { display: none; }
+
+  /* ====================================================================
+     HERO (3D sphere)
+     ==================================================================== */
+  #hero {
+    position: relative; width: 100%; height: 100vh; overflow: hidden;
+    background: var(--bg);
+  }
+  #scene {
+    position: absolute; inset: 0; z-index: 10; display: block;
+    cursor: grab; touch-action: none;
+  }
+  #scene.dragging { cursor: grabbing; }
+
+  .hero-tagline {
+    position: absolute; left: 50%; bottom: 7%;
+    transform: translateX(-50%);
+    z-index: 12; text-align: center; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s ease 0.6s;
+    width: 90%;
+  }
+  .hero-tagline.show { opacity: 1; }
+  .hero-tagline p {
+    font-family: var(--display); font-weight: 300;
+    font-style: italic; font-size: clamp(1rem, 1.7vw, 1.45rem);
+    color: var(--body); letter-spacing: 0.02em;
+  }
+  .scroll-cue {
+    position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+    z-index: 12; font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--nav-text); opacity: 0; transition: opacity 1s ease 1s; pointer-events: none;
+  }
+  .scroll-cue.show { opacity: 0.6; animation: bob 2.4s ease-in-out infinite 2s; }
+  @keyframes bob { 0%,100%{transform:translate(-50%,0);} 50%{transform:translate(-50%,6px);} }
+
+  /* ---- Dev tuning panel ---- */
+  /* Hidden in production. To re-enable while tuning, delete the next line. */
+  #hero-tuner-btn, #hero-tuner { display: none !important; }
+  #hero-tuner-btn {
+    position: absolute; right: 20px; bottom: 20px; z-index: 30;
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--divider);
+    background: rgba(255,255,255,0.85); color: var(--nav-text); font-size: 1.1rem;
+    cursor: pointer; line-height: 1; transition: transform .3s ease, background .3s ease;
+  }
+  #hero-tuner-btn:hover { transform: rotate(40deg); background:#fff; }
+  #hero-tuner {
+    position: absolute; right: 20px; bottom: 68px; z-index: 30; width: 280px;
+    background: rgba(255,255,255,0.96); border: 1px solid var(--divider); border-radius: 14px;
+    padding: 18px 18px 16px; box-shadow: 0 18px 50px rgba(42,37,32,0.16);
+    font-family: var(--serif); color: var(--body);
+    opacity: 0; transform: translateY(10px) scale(0.98); pointer-events: none;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  #hero-tuner.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  #hero-tuner .t-head { font-family: var(--display); font-size: 1.05rem; color: var(--logo); margin-bottom: 14px; }
+  #hero-tuner .t-row { display: grid; grid-template-columns: 1fr; gap: 5px; margin-bottom: 14px; }
+  #hero-tuner .t-lbl { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nav-text); display: flex; justify-content: space-between; }
+  #hero-tuner .t-row { position: relative; }
+  #hero-tuner .t-val { position: absolute; right: 0; top: 0; font-size: 0.72rem; color: var(--gold); }
+  #hero-tuner input[type=range] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  #hero-tuner #t-copy {
+    width: 100%; margin-top: 4px; padding: 9px; border: 1px solid var(--gold); background: none;
+    color: var(--logo); font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.12em;
+    text-transform: uppercase; border-radius: 8px; cursor: pointer; transition: all .3s ease;
+  }
+  #hero-tuner #t-copy:hover { background: var(--gold); color: #fff; }
+  #hero-tuner .t-hint { font-size: 0.68rem; color: #9b948a; margin-top: 10px; text-align: center; }
+
+  /* ---- Hero project detail (after a photo is clicked) ---- */
+  #project-img {
+    position: fixed; z-index: 15; object-fit: cover; object-position: center;
+    display: none; border-radius: 0; box-shadow: 0 12px 40px rgba(42,37,32,0.18);
+    will-change: top,left,width,height;
+  }
+  #project { position: absolute; inset: 0; z-index: 14; pointer-events: none; display: none; }
+  #project.active { display: block; }
+  /* hide hero captions while a project detail is open */
+  #hero.detail .hero-tagline, #hero.detail .scroll-cue { opacity: 0 !important; pointer-events: none; }
+  #project-text { position: fixed; color: var(--body); }
+  #p-title {
+    position: absolute; top: 0; left: 0; font-family: var(--display); font-weight: 500;
+    font-size: clamp(2.2rem, 3.8vw, 3.6rem); line-height: 1.05; color: var(--logo);
+  }
+  #p-body { position: absolute; bottom: 0; left: 0; right: 0; }
+  #p-eyebrow { font-family: var(--serif); font-size: 0.78rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); }
+  #p-body p { font-size: 0.95rem; line-height: 1.75; color: var(--body); max-width: 460px; }
+  #p-1 { margin-top: 2.1rem; } #p-2 { margin-top: 1rem; }
+  #p-back {
+    display: inline-block; margin-top: 2rem; pointer-events: auto; cursor: pointer;
+    font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--logo); border-bottom: 1px solid var(--gold); padding-bottom: 4px; transition: color .3s;
+  }
+  #p-back:hover { color: var(--gold); }
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.45s ease, transform 0.45s ease; }
+  .reveal.show { opacity: 1; transform: translateY(0); }
+
+  /* ====================================================================
+     GENERIC SECTION SCAFFOLD
+     ==================================================================== */
+  section { position: relative; }
+  .reveal-up { opacity: 0; transform: translateY(34px); transition: opacity 0.9s ease, transform 0.9s ease; }
+  .reveal-up.in { opacity: 1; transform: translateY(0); }
+
+  .eyebrow {
+    font-family: var(--serif); font-size: 0.72rem;
+    letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 1.4rem;
+  }
+
+  /* ---- ABOUT ---- */
+  #about {
+    display: grid; grid-template-columns: 1fr 1fr; min-height: 92vh; align-items: stretch;
+  }
+  #about .about-img {
+    background-size: cover; background-position: center;
+    background-image: url('Visuals/wide02.jpg');
+    filter: grayscale(100%) contrast(1.02);
+  }
+  #about .about-text {
+    padding: clamp(40px, 8vw, 120px); display: flex; flex-direction: column; justify-content: center;
+  }
+  #about h2 { font-size: clamp(2.6rem, 5vw, 4.4rem); font-weight: 300; color: var(--logo); line-height: 1.05; margin-bottom: 1.8rem; }
+  #about p { font-size: 1rem; line-height: 1.9; max-width: 480px; margin-bottom: 1.1rem; color: var(--body); }
+
+  /* ---- VALUES (Why details / Something / Eternity) ---- */
+  #values { background: var(--bg-dark); color: #EDE7DD; padding: clamp(70px, 11vw, 150px) var(--nav-pad); }
+  .values-grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(30px, 5vw, 70px); }
+  .value-card h3 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 400; color: #fff; margin-bottom: 1.1rem; line-height: 1.15; }
+  .value-card p { font-size: 0.95rem; line-height: 1.85; color: #C9C2B6; }
+  .value-num { font-family:var(--display); font-size: 0.9rem; letter-spacing:0.3em; color: var(--gold-soft); margin-bottom: 1.4rem; display:block; }
+
+  /* ---- PORTFOLIO ---- */
+  #portfolio { padding: clamp(70px, 11vw, 140px) var(--nav-pad) clamp(50px,8vw,90px); text-align: center; }
+  #portfolio h2 { font-size: clamp(2.4rem, 4.5vw, 3.8rem); font-weight: 300; color: var(--logo); margin-bottom: 0.6rem; }
+  #portfolio .sub { font-style: italic; font-family:var(--display); font-size: 1.15rem; color: var(--body); margin-bottom: 3.5rem; }
+  .gallery { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .gallery a { display: block; overflow: hidden; position: relative; aspect-ratio: 3/4; }
+  .gallery a.wide { grid-column: span 2; aspect-ratio: 3/2; }
+  .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s ease, filter 0.6s ease; filter: grayscale(20%); }
+  .gallery a:hover img { transform: scale(1.06); filter: grayscale(0%); }
+
+  /* ---- PRICING ---- */
+  #pricing { padding: clamp(70px, 11vw, 140px) var(--nav-pad); background: var(--bg); text-align: center; position: relative; overflow:hidden; }
+  #pricing h2 { font-size: clamp(2.4rem, 4.5vw, 3.8rem); font-weight: 300; color: var(--logo); }
+  #pricing .sub { font-style: italic; font-family:var(--display); font-size: 1.15rem; color: var(--body); margin: 0.5rem 0 2.6rem; }
+
+  .tabs { display: inline-flex; gap: 4px; border: 1px solid var(--divider); border-radius: 100px; padding: 5px; margin-bottom: 3.4rem; background:#fff; }
+  .tab { font-family:var(--serif); font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase;
+    padding: 11px 26px; border-radius: 100px; border: none; background: none; color: var(--nav-text); cursor: pointer; transition: all 0.3s ease; }
+  .tab.active { background: var(--bg-dark); color: #F5F1EC; }
+
+  .plans { max-width: 1180px; margin: 0 auto; display: grid; gap: 26px; justify-content: center; }
+  .plans[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 360px)); }
+  .plans[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 360px)); }
+  .plan-set { display: none; }
+  .plan-set.active { display: grid; gap: 26px; }
+
+  .plan {
+    background: var(--plan-bg); border: 1px solid var(--divider); border-radius: 18px;
+    padding: 46px 34px; text-align: center; position: relative;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+  }
+  .plan:hover { transform: translateY(-7px); box-shadow: 0 24px 50px rgba(42,37,32,0.10); }
+  .plan.feature { border-color: var(--gold); background:#fff; }
+  .plan .badge { position:absolute; top:-13px; left:50%; transform:translateX(-50%);
+    background: var(--gold); color:#fff; font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; padding:6px 16px; border-radius:100px; }
+  .plan .tier { font-family:var(--display); font-size: 1.7rem; font-weight: 500; color: var(--logo); }
+  .plan .crew { font-family:var(--display); font-style:italic; font-size:0.9rem; color: var(--gold); margin-top: 2px; min-height: 1.1em; }
+  .plan .rule { height:1px; background: var(--gold-soft); opacity:0.5; margin: 22px auto; width: 80%; }
+  .plan .price { font-family:var(--display); font-size: clamp(2.2rem,3.4vw,2.9rem); font-weight: 500; color: var(--gold); letter-spacing: 0.01em; }
+  .plan .price small { font-size: 0.9rem; color: var(--body); letter-spacing:0.15em; }
+  .plan ul { list-style: none; margin-top: 24px; text-align: left; display: inline-block; }
+  .plan li { font-size: 0.88rem; line-height: 1.55; color: var(--body); padding: 7px 0 7px 20px; position: relative; }
+  .plan li::before { content:''; position:absolute; left:0; top:14px; width:7px; height:7px; border-radius:50%; background: var(--gold-soft); }
+  .plan .cta { display:inline-block; margin-top: 28px; font-size:0.72rem; letter-spacing:0.22em; text-transform:uppercase;
+    color: var(--logo); text-decoration:none; border-bottom:1px solid var(--gold); padding-bottom:5px; transition: color .3s; }
+  .plan .cta:hover { color: var(--gold); }
+  .price-note { font-size:0.75rem; color:#9b948a; margin-top: 2.6rem; letter-spacing:0.05em; }
+
+  /* ---- CONTACT ---- */
+  #contact { position: relative; padding: clamp(80px,12vw,170px) var(--nav-pad); text-align: center; color: #EDE7DD;
+    background: linear-gradient(rgba(15,20,17,0.55),rgba(15,20,17,0.7)), url('Visuals/wide07.jpg') center/cover no-repeat; }
+  #contact h2 { font-size: clamp(2.6rem,5vw,4.6rem); font-weight: 300; color:#fff; line-height:1.05; }
+  #contact .sub { font-family:var(--display); font-style:italic; font-size:1.2rem; color:#E4DCCF; margin:1.2rem 0 2.6rem; }
+  .contact-actions { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; }
+  .btn {
+    font-family:var(--serif); font-size:0.74rem; letter-spacing:0.22em; text-transform:uppercase;
+    padding: 16px 38px; text-decoration:none; cursor:pointer; transition: all .35s ease; border:1px solid #fff; color:#fff; background:none;
+  }
+  .btn:hover { background:#fff; color: var(--bg-dark); }
+  .btn.gold { background: var(--gold); border-color: var(--gold); }
+  .btn.gold:hover { background:#fff; border-color:#fff; color: var(--bg-dark); }
+
+  footer { background: var(--bg-dark); color:#9aa39b; padding: 34px var(--nav-pad); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  footer .fbrand { font-family:var(--display); letter-spacing:0.3em; color:#E4DCCF; font-size:1.1rem; }
+  footer .fsmall { font-size:0.72rem; letter-spacing:0.1em; }
+
+  /* ====================================================================
+     RESPONSIVE
+     ==================================================================== */
+  @media (max-width: 1024px) {
+    .values-grid { grid-template-columns: 1fr; gap: 44px; max-width: 540px; }
+    .plans[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 340px)); }
+  }
+  @media (max-width: 767px) {
+    :root { --nav-pad: 20px; }
+    nav { z-index: 110; background: var(--bg); }
+    .nav-inner { padding: 16px var(--nav-pad) 14px; }
+    .nav-desktop { display: none !important; }
+    .nav-brand-mobile {
+      display: block; font-family:var(--display); text-transform: uppercase;
+      letter-spacing: 0.28em; color: var(--logo); font-size: 1.15rem; padding-left:0.28em; text-decoration:none; cursor:pointer;
+    }
+    #hamburger { display:flex; flex-direction:column; justify-content:center; gap:5px; width:30px; height:22px; background:none; border:none; cursor:pointer; }
+    #hamburger span { display:block; width:28px; height:1.5px; background:#404040; transition: transform .3s ease, opacity .3s ease; }
+    #hamburger.open span:nth-child(1){ transform: translateY(6.5px) rotate(45deg);}
+    #hamburger.open span:nth-child(2){ opacity:0; }
+    #hamburger.open span:nth-child(3){ transform: translateY(-6.5px) rotate(-45deg);}
+    #mobile-menu {
+      display:flex; position:fixed; inset:0; z-index:90; background: var(--bg);
+      flex-direction:column; align-items:center; justify-content:center; gap:2.4rem;
+      opacity:0; transform: translateX(100%); pointer-events:none; transition: opacity .4s ease, transform .4s ease;
+    }
+    #mobile-menu.open { opacity:1; transform: translateX(0); pointer-events:auto; }
+    .m-link { font-family:var(--display); text-transform:uppercase; letter-spacing:0.22em; color:var(--logo); font-size:1.7rem; text-decoration:none; cursor:pointer; }
+    .m-lang { margin-top: 1rem; }
+    .m-theme .tlabel { display: inline; letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.8rem; }
+    .m-theme { margin-top: 0.4rem; }
+
+    #about { grid-template-columns: 1fr; }
+    #about .about-img { min-height: 60vh; }
+    .gallery, .gallery a.wide { grid-template-columns: 1fr 1fr; }
+    .gallery { grid-template-columns: 1fr 1fr; }
+    .gallery a.wide { grid-column: span 2; }
+    .plans[data-count="2"], .plans[data-count="3"] { grid-template-columns: minmax(0, 380px); }
+    .tabs { flex-wrap: wrap; border-radius: 18px; }
+
+    /* Project detail: single column, scrollable */
+    #project { position: absolute; inset: 0; z-index: 14; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; pointer-events: auto; background: var(--bg);
+      padding: 0 var(--nav-pad); }
+    #project-img.m-inflow { position: static; display: block; width: 100%; height: 52vh; margin: 0; box-shadow: none; }
+    #project-text { position: static; left:auto; top:auto; width:auto; height:auto; padding-bottom: 3rem; }
+    #p-title { position: static; font-size: clamp(2rem, 7vw, 2.5rem); margin-top: 1.8rem; }
+    #p-body { position: static; bottom:auto; margin-top: 2.2rem; }
+    #p-body p { max-width: none; }
+  }
+</style>
+</head>
+<body class="intro-lock">
+  <div id="bg-fade"></div>
+
+  <!-- ================= NAV ================= -->
+  <nav id="nav">
+    <div class="nav-inner">
+      <div class="nav-group nav-desktop">
+        <a class="nav-link" href="#hero" data-i18n="nav_home">Home</a>
+        <a class="nav-link" href="#portfolio" data-i18n="nav_work">Work</a>
+        <a class="nav-link" href="#pricing" data-i18n="nav_pricing">Pricing</a>
+      </div>
+      <a class="nav-brand nav-desktop" href="#hero">Nommad</a>
+      <div class="nav-group nav-desktop">
+        <a class="nav-link" href="#about" data-i18n="nav_about">About</a>
+        <a class="nav-link" href="#contact" data-i18n="nav_contact">Contact</a>
+        <div class="lang-toggle" id="lang-toggle">
+          <span data-lang="en">EN</span><span class="sep">/</span><span data-lang="es">ES</span>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" title="Cream / White" aria-label="Toggle base color"><span class="dot"></span></button>
+      </div>
+
+      <!-- mobile -->
+      <a class="nav-brand-mobile" href="#hero">Nommad</a>
+      <button id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+    <div class="nav-divider"></div>
+  </nav>
+
+  <div id="mobile-menu">
+    <a class="m-link" href="#hero" data-i18n="nav_home">Home</a>
+    <a class="m-link" href="#portfolio" data-i18n="nav_work">Work</a>
+    <a class="m-link" href="#pricing" data-i18n="nav_pricing">Pricing</a>
+    <a class="m-link" href="#about" data-i18n="nav_about">About</a>
+    <a class="m-link" href="#contact" data-i18n="nav_contact">Contact</a>
+    <div class="lang-toggle m-lang" id="lang-toggle-m">
+      <span data-lang="en">EN</span><span class="sep">/</span><span data-lang="es">ES</span>
+    </div>
+    <button class="theme-toggle m-theme" id="theme-toggle-m" aria-label="Toggle base color"><span class="dot"></span><span class="tlabel" data-i18n="theme_label">Base color</span></button>
+  </div>
+
+  <!-- ================= HERO ================= -->
+  <section id="hero">
+    <canvas id="scene"></canvas>
+    <div class="hero-tagline" id="hero-tagline">
+      <p data-i18n="hero_tag">It will be an honor to be with you on that special day.</p>
+    </div>
+    <div class="scroll-cue" id="scroll-cue" data-i18n="scroll">Scroll</div>
+
+    <!-- ===== Dev tuning panel (separation / size / speed) ===== -->
+    <button id="hero-tuner-btn" title="Ajustar esfera (T)" aria-label="Ajustar esfera">⚙</button>
+    <div id="hero-tuner">
+      <div class="t-head"><span data-i18n="tuner_title">Ajuste de la esfera</span></div>
+      <label class="t-row">
+        <span class="t-lbl" data-i18n="tuner_sep">Separación del centro</span>
+        <input type="range" id="t-clear" min="0" max="0.85" step="0.01" />
+        <span class="t-val" id="t-clear-v">0.60</span>
+      </label>
+      <label class="t-row">
+        <span class="t-lbl" data-i18n="tuner_size">Tamaño de la esfera</span>
+        <input type="range" id="t-radius" min="0.34" max="0.62" step="0.01" />
+        <span class="t-val" id="t-radius-v">0.50</span>
+      </label>
+      <label class="t-row">
+        <span class="t-lbl" data-i18n="tuner_speed">Segundos por vuelta</span>
+        <input type="range" id="t-speed" min="30" max="160" step="1" />
+        <span class="t-val" id="t-speed-v">95</span>
+      </label>
+      <button id="t-copy" data-label="Copiar valores" data-done="Copiado" data-i18n="tuner_copy">Copiar valores</button>
+      <p class="t-hint" data-i18n="tuner_hint">Atajo: tecla T para mostrar/ocultar</p>
+    </div>
+
+    <!-- Project detail (revealed after a photo is clicked) -->
+    <img id="project-img" alt="" />
+    <div id="project">
+      <div id="project-text">
+        <h1 id="p-title" class="reveal"></h1>
+        <div id="p-body">
+          <div id="p-eyebrow" class="reveal" data-i18n="proj_eyebrow">The story</div>
+          <p id="p-1" class="reveal" data-i18n="proj_p1">A quiet study of light and emotion, captured across an unrepeatable day. Every frame holds a gesture, a glance, a detail that will never happen exactly the same way again.</p>
+          <p id="p-2" class="reveal" data-i18n="proj_p2">This is how we work: close enough to feel the moment, invisible enough not to interrupt it — so the memory stays true to how it felt.</p>
+          <a id="p-back" class="reveal" data-i18n="proj_back">← Back to gallery</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section id="about">
+    <div class="about-img reveal-up"></div>
+    <div class="about-text">
+      <div class="eyebrow reveal-up" data-i18n="about_eyebrow">About us</div>
+      <h2 class="reveal-up" data-i18n="about_h">The story behind every frame</h2>
+      <p class="reveal-up" data-i18n="about_p1">We seek to capture the essence of love of that special day, in every single image.</p>
+      <p class="reveal-up" data-i18n="about_p2">Because a photograph is more than an image — it is the story that transcends time, remembering its essence into eternity.</p>
+    </div>
+  </section>
+
+  <!-- ================= VALUES ================= -->
+  <section id="values">
+    <div class="values-grid">
+      <div class="value-card reveal-up">
+        <span class="value-num">01</span>
+        <h3 data-i18n="val1_h">Why details matter</h3>
+        <p data-i18n="val1_p">Details make this special day. That is why we seek to immortalize each one as an unforgettable memory.</p>
+      </div>
+      <div class="value-card reveal-up">
+        <span class="value-num">02</span>
+        <h3 data-i18n="val2_h">Something about him &amp; her</h3>
+        <p data-i18n="val2_p">Every couple has its own light. We follow it, quietly, so each portrait feels like the two of you — and no one else.</p>
+      </div>
+      <div class="value-card reveal-up">
+        <span class="value-num">03</span>
+        <h3 data-i18n="val3_h">Details for eternity</h3>
+        <p data-i18n="val3_p">From the save the date to the last dance, we craft a complete story you will return to for the rest of your lives.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PORTFOLIO ================= -->
+  <section id="portfolio">
+    <h2 class="reveal-up" data-i18n="work_h">Selected work</h2>
+    <p class="sub reveal-up" data-i18n="work_sub">Real weddings, told honestly.</p>
+    <div class="gallery">
+      <a class="wide reveal-up" href="#"><img src="Visuals/wide04.jpg" alt="" loading="lazy"></a>
+      <a class="reveal-up" href="#"><img src="Visuals/03.jpg" alt="" loading="lazy"></a>
+      <a class="reveal-up" href="#"><img src="Visuals/01.jpg" alt="" loading="lazy"></a>
+      <a class="reveal-up" href="#"><img src="Visuals/05.jpg" alt="" loading="lazy"></a>
+      <a class="wide reveal-up" href="#"><img src="Visuals/wide05.jpg" alt="" loading="lazy"></a>
+      <a class="wide reveal-up" href="#"><img src="Visuals/wide06.jpg" alt="" loading="lazy"></a>
+      <a class="reveal-up" href="#"><img src="Visuals/02.jpg" alt="" loading="lazy"></a>
+    </div>
+  </section>
+
+  <!-- ================= PRICING ================= -->
+  <section id="pricing">
+    <h2 class="reveal-up" data-i18n="price_h">Pricing plans</h2>
+    <p class="sub reveal-up" data-i18n="price_sub">Choose how you want to remember it.</p>
+    <div class="tabs reveal-up" id="tabs">
+      <button class="tab active" data-set="photo" data-i18n="tab_photo">Photo</button>
+      <button class="tab" data-set="video" data-i18n="tab_video">Video</button>
+      <button class="tab" data-set="both" data-i18n="tab_both">Photo &amp; Video</button>
+    </div>
+
+    <div class="plans-wrap">
+      <!-- PHOTO -->
+      <div class="plan-set active plans" data-set="photo" data-count="2">
+        <div class="plan reveal-up">
+          <div class="tier">Silver</div>
+          <div class="crew">&nbsp;</div>
+          <div class="rule"></div>
+          <div class="price">$23,500 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_cover">Photo coverage of the complete event</li>
+            <li data-i18n="f_gallery12">Digital gallery available for 12 months</li>
+            <li data-i18n="f_book">Luxury photo book (110 printed photos)</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+        <div class="plan feature reveal-up">
+          <div class="badge" data-i18n="badge_popular">Most chosen</div>
+          <div class="tier">Golden</div>
+          <div class="crew" data-i18n="crew_2p">Two photographers</div>
+          <div class="rule"></div>
+          <div class="price">$30,600 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_cover">Photo coverage of the complete event</li>
+            <li data-i18n="f_gallery12">Digital gallery available for 12 months</li>
+            <li data-i18n="f_book">Luxury photo book (110 printed photos)</li>
+            <li data-i18n="f_analog10">10 analog printed photos</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+      </div>
+
+      <!-- VIDEO -->
+      <div class="plan-set plans" data-set="video" data-count="2">
+        <div class="plan reveal-up">
+          <div class="tier">Silver</div>
+          <div class="crew">&nbsp;</div>
+          <div class="rule"></div>
+          <div class="price">$25,500 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_vcover">Video coverage of the complete event</li>
+            <li data-i18n="f_teaser">Teaser wedding film (3–5 min)</li>
+            <li data-i18n="f_reel">1 wedding reel (1 min)</li>
+            <li data-i18n="f_analog10">10 analog printed photos</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+        <div class="plan feature reveal-up">
+          <div class="badge" data-i18n="badge_popular">Most chosen</div>
+          <div class="tier">Golden</div>
+          <div class="crew" data-i18n="crew_2v">Two videographers</div>
+          <div class="rule"></div>
+          <div class="price">$35,600 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_vcover">Video coverage of the complete event</li>
+            <li data-i18n="f_teaser">Teaser wedding film (3–5 min)</li>
+            <li data-i18n="f_reel">1 wedding reel (1 min)</li>
+            <li data-i18n="f_film">Wedding film (10–20 min)</li>
+            <li data-i18n="f_analog10">10 analog printed photos</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+      </div>
+
+      <!-- PHOTO & VIDEO -->
+      <div class="plan-set plans" data-set="both" data-count="3">
+        <div class="plan reveal-up">
+          <div class="tier">Lite Service</div>
+          <div class="crew" data-i18n="crew_1p1v">One photographer &amp; one videographer</div>
+          <div class="rule"></div>
+          <div class="price">$37,900 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_cover">Photo coverage of the complete event</li>
+            <li data-i18n="f_gallery1y">Digital gallery available for 1 year</li>
+            <li data-i18n="f_hl3">Highlight video (3 min)</li>
+            <li data-i18n="f_analog10">10 analog printed photos</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+        <div class="plan feature reveal-up">
+          <div class="badge" data-i18n="badge_popular">Most chosen</div>
+          <div class="tier">Silver</div>
+          <div class="crew" data-i18n="crew_1p2v">One photographer &amp; two videographers</div>
+          <div class="rule"></div>
+          <div class="price">$46,500 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_cover">Photo coverage of the complete event</li>
+            <li data-i18n="f_gallery1y">Digital gallery available for 1 year</li>
+            <li data-i18n="f_hl35">Highlight video (3–5 min)</li>
+            <li data-i18n="f_long">Long video (25–45 min)</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+        <div class="plan reveal-up">
+          <div class="tier">Golden</div>
+          <div class="crew" data-i18n="crew_2p2v">Two photographers &amp; two videographers</div>
+          <div class="rule"></div>
+          <div class="price">$49,900 <small>MXN</small></div>
+          <ul>
+            <li data-i18n="f_save">Save the Date</li>
+            <li data-i18n="f_cover">Photo coverage of the complete event</li>
+            <li data-i18n="f_book">Luxury photo book (110 printed photos)</li>
+            <li data-i18n="f_gallery1y">Digital gallery available for 1 year</li>
+            <li data-i18n="f_analog10">10 analog printed photos</li>
+            <li data-i18n="f_hl35">Highlight video (3–5 min)</li>
+            <li data-i18n="f_long">Long video (25–45 min)</li>
+          </ul>
+          <a class="cta" href="#contact" data-i18n="cta_choose">Choose plan</a>
+        </div>
+      </div>
+    </div>
+    <p class="price-note" data-i18n="price_note">* Prices in Mexican pesos (MXN), valid for the 2026 season. Travel for destination weddings quoted separately.</p>
+  </section>
+
+  <!-- ================= CONTACT ================= -->
+  <section id="contact">
+    <h2 class="reveal-up" data-i18n="contact_h">Let's tell your story</h2>
+    <p class="sub reveal-up" data-i18n="contact_sub">It will be an honor to be with you on that special day.</p>
+    <div class="contact-actions reveal-up">
+      <a class="btn gold" id="wa-btn" href="#" target="_blank" rel="noopener" data-i18n="contact_wa">Write us on WhatsApp</a>
+      <a class="btn" id="mail-btn" href="#" data-i18n="contact_mail">Send an email</a>
+    </div>
+  </section>
+
+  <footer>
+    <span class="fbrand">NOMMAD WEDDINGS</span>
+    <span class="fsmall" data-i18n="footer">© 2026 Nommad Weddings · Photography &amp; Film</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="hero.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>
